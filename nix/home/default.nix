@@ -322,7 +322,33 @@ in
             cvxpy
             wheel
             virtualenv
+            pillow
             opencv-python-headless
+            (buildPythonPackage rec {
+              pname = "augraphy";
+              version = "8.2.6";
+              pyproject = true;
+              src = pkgs.fetchPypi {
+                inherit pname version;
+                hash = "sha256-vN28pbGKPzCUcMofPSLJq89d/26GqD/9RWBC9iba+hw=";
+              };
+              build-system = [ setuptools wheel ];
+              postPatch = ''
+                substituteInPlace setup.py --replace-fail '"opencv-python >=' '"opencv-python-headless >='
+              '';
+              dependencies = [
+                matplotlib
+                numba
+                numpy
+                opencv-python-headless
+                pillow
+                requests
+                scikit-image
+                scikit-learn
+                scipy
+              ];
+              pythonImportsCheck = [ "augraphy" ];
+            })
           ];
         python = pkgs.python3.withPackages python-packages;
         ide = import ../packages/ide.nix { inherit pkgs; };
@@ -387,6 +413,7 @@ in
         # xz
         act
         alejandra
+        ast-grep
         attr
         bandwhich
         bat
@@ -407,6 +434,7 @@ in
         nasm
         git-lfs
         gopls
+        google-chrome
         grpcurl
         haskell.compiler.ghcHEAD
         languagetool

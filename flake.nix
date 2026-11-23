@@ -117,6 +117,7 @@
               jujutsu = inputs.nixpkgs-unstable.legacyPackages.${system}.jujutsu;
               ledger-live-desktop = inputs.nixpkgs-unstable.legacyPackages.${system}.ledger-live-desktop;              
               typst = unstable-pkgs.typst;
+              google-chrome = unstable-pkgs.google-chrome;
             })
           ];
           pkgs = import nixpkgs {
