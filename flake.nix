@@ -87,26 +87,24 @@
               age
               age-plugin-tpm
             ];
-            shellHook = ''
-              if STGUIAPIKEY="$(${import ./nix/secrets/syncthing-api-key.nix {
-                inherit pkgs;
-                identityFile = "inv-self.tpm";
-              }})"; then
-                export STGUIAPIKEY
-              else
-                unset STGUIAPIKEY
-              fi
-            '';
           };
           packages = {
-            activate = pkgs.writeShellApplication {
-              name = "activate";
+            git-age-filter = pkgs.writeShellApplication {
+              name = "git-age-filter";
               runtimeInputs = with pkgs; [
                 age
                 coreutils
-                home-manager
-                util-linux
+                diffutils
+                git
               ];
+              runtimeEnv.INV_SELF_AGE_RECIPIENTS = pkgs.writeText "inv-self-age-recipients" (
+                pkgs.lib.concatLines (import ./nix/home/identity.nix).ageRecipients
+              );
+              text = builtins.readFile ./nix/git-age-filter.sh;
+            };
+            activate = pkgs.writeShellApplication {
+              name = "activate";
+              runtimeInputs = [ pkgs.home-manager ];
               text = builtins.readFile ./nix/activate.sh;
             };
           };
@@ -114,7 +112,6 @@
 
       flake =
         let
-          moduleDirectory = builtins.getEnv "INV_SELF_MODULE_DIR";
           unstable-pkgs = import nixpkgs-unstable {
             inherit system;
             config = {
@@ -176,17 +173,12 @@
             extraSpecialArgs = {
               inherit (inputs) antigravity-nix agy-conductor agy-postgres;
               publicIdentities = import ./nix/home/identity.nix;
-              readApiKey = import ./nix/secrets/syncthing-api-key.nix { inherit pkgs; };
             };
-            modules =
-              if moduleDirectory == "" then
-                throw "Run `nix run .#activate` to load the encrypted Home Manager modules."
-              else
-                [
-                  ./nix/home
-                  (/. + (moduleDirectory + "/ssh.nix"))
-                  (/. + (moduleDirectory + "/syncthing.nix"))
-                ];
+            modules = [
+              ./nix/home
+              ./nix/home/ssh.nix
+              ./nix/home/syncthing.nix
+            ];
           };
         };
     };

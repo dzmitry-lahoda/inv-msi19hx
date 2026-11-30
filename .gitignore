@@ -1,3 +1,1 @@
 *.env
-nix/home/ssh.nix
-nix/home/syncthing.nix
