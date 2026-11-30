@@ -1,15 +1,22 @@
 {
+  config,
   pkgs,
   antigravity-nix,
   agy-conductor,
   agy-postgres,
   ...
 }:
+let
+  antigravity = antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system};
+in
 {
-  home.packages = with antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}; [
-    google-antigravity
-    google-antigravity-cli # agy    
-  ] ++ [pkgs.codex];
+  targets.genericLinux.nixGL.packages = pkgs.nixgl;
+
+  home.packages = [
+    (config.lib.nixGL.wrap antigravity.google-antigravity)
+    antigravity.google-antigravity-cli
+    pkgs.codex
+  ];
 
   systemd.user.services.codex-app-server = {
     Unit.Description = "Codex app server";

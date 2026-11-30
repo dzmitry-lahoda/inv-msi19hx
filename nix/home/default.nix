@@ -64,15 +64,6 @@ in
         defaultEditor = true;
       };
 
-      ssh = {
-        enable = true;
-        enableDefaultConfig = false;
-        settings."github.com" = {
-          User = "git";
-          PKCS11Provider = "/usr/lib/x86_64-linux-gnu/libtpm2_pkcs11.so.1";
-        };
-      };
-
       gpg = {
         enable = true;
         package = pkgs.gnupg.override { withTpm2Tss = true; };
@@ -118,14 +109,10 @@ in
           user = {
             email = "dzmitry@lahoda.pro";
             name = "dzmitry-lahoda";
-            signingkey = "key::ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDOnLti9rmz4GNjdkjMVaFEuXjwD91egbFGr+kkN7XgxwuABpCSrMMN8Hlf40HV4RG6k6OkkXtNgoBEOFh8RYyJMNMe4u1zB4vV/C8q65yspmxW0oApypGobqjsgSxVH67vPl9mmsIZLetHZuSxTqaSbtZANtyVlpB4uX/qVpqysf92GuuWVTI2CcFhnLnk2ru12b5FegEkFQvhf2WsbOjeyP1FDznAk4wTXPlDPD6qhI5lgFq4b7GFWMXoRkCS2mA/0zoZVW+fQ1gEPiDf2sgFesfiAsBiuYykGg+6DW7gb9/WWKJ4k81RjSzd50FG8o+bjqfjOlwWyFhNQOfl6fHL";
           };
           commit.gpgsign = true;
           core.editor = "${pkgs.helix}/bin/hx";
-          gpg = {
-            format = "ssh";
-            ssh.program = "${pkgs.openssh}/bin/ssh-keygen";
-          };
+          gpg.format = "ssh";
         };
       };
       # vscode = {
@@ -263,13 +250,9 @@ in
   services = {
     gpg-agent = {
       enable = true;
-      enableSshSupport = true;
       extraConfig = ''
         tpm2daemon-program ${config.programs.gpg.package}/libexec/tpm2daemon
       '';
-    };
-    syncthing = {
-      enable = true;
     };
 
     # nginx.virtualHosts = {
@@ -300,6 +283,7 @@ in
     #};
   };
   home = {
+    file.".ssh/tpm-ecdsa.pub".text = "${(import ./identity.nix).sshPublicKey}\n";
     sessionVariables = {
       SSH_ASKPASS = "${pkgs.openssh-askpass}/libexec/gtk-ssh-askpass";
       SSH_ASKPASS_REQUIRE = "force";

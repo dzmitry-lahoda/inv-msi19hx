@@ -21,7 +21,7 @@
     };
     nix-vscode-extensions.url = "github:nix-community/nix-vscode-extensions";
     antigravity-nix = {
-      url = "github:jacopone/antigravity-nix";
+      url = "github:jacopone/antigravity-nix/8f5e191c875b324069944d302a3a3ed53d0da8df";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     agy-conductor = {
@@ -36,10 +36,7 @@
       url = "github:sysCat64/codex-agy-plugin";
       flake = false;
     };
-    helix = {
-      url = "github:helix-editor/helix/25.07.1";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    helix.url = "github:helix-editor/helix/master";
   };
   outputs =
     inputs@{
@@ -85,10 +82,31 @@
             inherit system;
           };
           formatter = pkgs.nixfmt;
+          devShells.default = pkgs.mkShell {
+            packages = with pkgs; [
+              age
+              age-plugin-tpm
+            ];
+            shellHook = ''
+              if STGUIAPIKEY="$(${import ./nix/secrets/syncthing-api-key.nix {
+                inherit pkgs;
+                identityFile = "inv-self.tpm";
+              }})"; then
+                export STGUIAPIKEY
+              else
+                unset STGUIAPIKEY
+              fi
+            '';
+          };
           packages = {
             activate = pkgs.writeShellApplication {
               name = "activate";
-              runtimeInputs = with pkgs; [ home-manager ];
+              runtimeInputs = with pkgs; [
+                age
+                coreutils
+                home-manager
+                util-linux
+              ];
               text = builtins.readFile ./nix/activate.sh;
             };
           };
@@ -96,6 +114,7 @@
 
       flake =
         let
+          moduleDirectory = builtins.getEnv "INV_SELF_MODULE_DIR";
           unstable-pkgs = import nixpkgs-unstable {
             inherit system;
             config = {
@@ -112,12 +131,15 @@
             (import rust-overlay)
             inputs.codex-nix.overlays.default
             (final: prev: {
+              helix = helix.packages.${system}.default;
               nixgl = nixgl.packages.${system};
               rust-toolchain = pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
               jujutsu = inputs.nixpkgs-unstable.legacyPackages.${system}.jujutsu;
               ledger-live-desktop = inputs.nixpkgs-unstable.legacyPackages.${system}.ledger-live-desktop;              
               typst = unstable-pkgs.typst;
               google-chrome = unstable-pkgs.google-chrome;
+              sshfs = unstable-pkgs.sshfs;
+              zed-editor = unstable-pkgs.zed-editor;
             })
           ];
           pkgs = import nixpkgs {
@@ -153,8 +175,18 @@
             inherit pkgs;
             extraSpecialArgs = {
               inherit (inputs) antigravity-nix agy-conductor agy-postgres;
+              publicIdentities = import ./nix/home/identity.nix;
+              readApiKey = import ./nix/secrets/syncthing-api-key.nix { inherit pkgs; };
             };
-            modules = [ ./nix/home ];
+            modules =
+              if moduleDirectory == "" then
+                throw "Run `nix run .#activate` to load the encrypted Home Manager modules."
+              else
+                [
+                  ./nix/home
+                  (/. + (moduleDirectory + "/ssh.nix"))
+                  (/. + (moduleDirectory + "/syncthing.nix"))
+                ];
           };
         };
     };
