@@ -337,6 +337,18 @@
         "type": "github"
       }
     },
+    "private-home": {
+      "flake": false,
+      "locked": {
+        "path": "./nix/home",
+        "type": "path"
+      },
+      "original": {
+        "path": "./nix/home",
+        "type": "path"
+      },
+      "parent": []
+    },
     "root": {
       "inputs": {
         "agy-conductor": "agy-conductor",
@@ -351,6 +363,7 @@
         "nixgl": "nixgl",
         "nixpkgs": "nixpkgs_3",
         "nixpkgs-unstable": "nixpkgs-unstable",
+        "private-home": "private-home",
         "rust-overlay": "rust-overlay_2"
       }
     },

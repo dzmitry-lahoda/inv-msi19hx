@@ -1,3 +1,0 @@
-nix/home/ssh.nix filter=inv-self-age -diff -text
-nix/home/syncthing.nix filter=inv-self-age -diff -text
-nix/secrets/syncthing-api-key filter=inv-self-age -diff -text export-ignore

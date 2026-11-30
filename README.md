@@ -8,11 +8,22 @@ inv-msi18hx
 
 ## Private files
 
-Put the age identity at `${XDG_CONFIG_HOME:-$HOME/.config}/age/inv-self.key`. From the checkout root, set up the Git filter once.
+Put the age identity at `${XDG_CONFIG_HOME:-$HOME/.config}/age/inv-self.key`. From the checkout root, unlock the private files and activate Home Manager.
 
 ```sh
-nix build .#git-age-filter --out-link "$(git rev-parse --git-common-dir)/inv-self-age"
-"$(git rev-parse --git-common-dir)/inv-self-age/bin/git-age-filter" install
+nix run .#unlock
+nix run .#activate
 ```
 
-Edit `nix/home/ssh.nix`, `nix/home/syncthing.nix`, and `nix/secrets/syncthing-api-key` in place. Git uses age to encrypt them when staging and decrypt them on checkout. Run `nix run .#activate` to apply the static Nix modules. Syncthing reads its API key from its local configuration. The activation flake excludes the checked-out API key from its source tree.
+Edit `nix/home/ssh.nix`, `nix/home/syncthing.nix`, and `nix/secrets/syncthing-api-key` in place. Run `nix run .#seal` before committing private edits. Git and JJ track the `.age` files. Run `nix run .#unlock` after switching to a revision that updates them. Unlock preserves local edits and reports conflicts.
+
+Activation imports the two plaintext Nix modules from a local `nix/home` input. The modules and generated configuration can be readable in the Nix store. Syncthing uses the API key in its own local configuration.
+
+JJ can run checkout and unlock together through a repository-local alias. Add this to the repository configuration using `jj config edit --repo`.
+
+```toml
+[aliases]
+edit-unlock = ["util", "exec", "--", "sh", "-c", 'cd "$(jj root)" && jj edit "$@" && nix run .#unlock', "jj-edit-unlock"]
+```
+
+Use `jj edit-unlock REVISION` on revisions that use the `.age` layout.

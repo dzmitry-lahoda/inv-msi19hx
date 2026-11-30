@@ -11,6 +11,10 @@
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    private-home = {
+      url = "path:./nix/home";
+      flake = false;
+    };
     rust-overlay = {
       url = "github:oxalica/rust-overlay/master";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -89,29 +93,40 @@
             ];
           };
           packages = {
-            git-age-filter = pkgs.writeShellApplication {
-              name = "git-age-filter";
+            activate = pkgs.writeShellApplication {
+              name = "activate";
+              runtimeInputs = with pkgs; [
+                coreutils
+                home-manager
+                util-linux
+              ];
+              text = builtins.readFile ./nix/activate.sh;
+            };
+          }
+          // pkgs.lib.genAttrs [ "unlock" "seal" ] (
+            action:
+            pkgs.writeShellApplication {
+              name = action;
               runtimeInputs = with pkgs; [
                 age
                 coreutils
                 diffutils
-                git
+                util-linux
               ];
-              runtimeEnv.INV_SELF_AGE_RECIPIENTS = pkgs.writeText "inv-self-age-recipients" (
-                pkgs.lib.concatLines (import ./nix/home/identity.nix).ageRecipients
-              );
-              text = builtins.readFile ./nix/git-age-filter.sh;
-            };
-            activate = pkgs.writeShellApplication {
-              name = "activate";
-              runtimeInputs = [ pkgs.home-manager ];
-              text = builtins.readFile ./nix/activate.sh;
-            };
-          };
+              runtimeEnv = {
+                INV_SELF_AGE_ACTION = action;
+                INV_SELF_AGE_RECIPIENTS = pkgs.writeText "inv-self-age-recipients" (
+                  pkgs.lib.concatLines (import ./nix/home/identity.nix).ageRecipients
+                );
+              };
+              text = builtins.readFile ./nix/private-files.sh;
+            }
+          );
         };
 
       flake =
         let
+          privateHome = inputs.private-home.outPath;
           unstable-pkgs = import nixpkgs-unstable {
             inherit system;
             config = {
@@ -174,11 +189,16 @@
               inherit (inputs) antigravity-nix agy-conductor agy-postgres;
               publicIdentities = import ./nix/home/identity.nix;
             };
-            modules = [
-              ./nix/home
-              ./nix/home/ssh.nix
-              ./nix/home/syncthing.nix
-            ];
+            modules =
+              if builtins.pathExists (privateHome + "/ssh.nix")
+                && builtins.pathExists (privateHome + "/syncthing.nix")
+              then [
+                ./nix/home
+                (privateHome + "/ssh.nix")
+                (privateHome + "/syncthing.nix")
+              ]
+              else
+                throw "Run `nix run .#unlock` and then `nix run .#activate`.";
           };
         };
     };
