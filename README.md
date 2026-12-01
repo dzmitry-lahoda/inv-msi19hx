@@ -3,27 +3,22 @@ inv-msi18hx
 
 # keys
 
-- private key in TMP for age, non quantum resitant
-- private key in TMP for ssh, quantum resistant
+- private key in TMP for age, NON quantum resistant, hardware backed
+- private key in TMP for ssh, quantum resistant, hardware baked
+- private key in file for syncthing, NON quantum resistant, file base
 
-## Private files
 
-Put the age identity at `${XDG_CONFIG_HOME:-$HOME/.config}/age/inv-self.key`. From the checkout root, unlock the private files and activate Home Manager.
+https://github.com/n1xyz/proton/pull/3892
 
-```sh
-nix run .#unlock
-nix run .#activate
-```
+# schema
 
-Edit `nix/home/ssh.nix`, `nix/home/syncthing.nix`, and `nix/secrets/syncthing-api-key` in place. Run `nix run .#seal` before committing private edits. Git and JJ track the `.age` files. Run `nix run .#unlock` after switching to a revision that updates them. Unlock preserves local edits and reports conflicts.
+- when clone and shell into, TPM asked to decrypt age
+- decrypted material put into editing storage
+- on commit, edited files encrypted
 
-Activation imports the two plaintext Nix modules from a local `nix/home` input. The modules and generated configuration can be readable in the Nix store. Syncthing uses the API key in its own local configuration.
+## good
 
-JJ can run checkout and unlock together through a repository-local alias. Add this to the repository configuration using `jj config edit --repo`.
-
-```toml
-[aliases]
-edit-unlock = ["util", "exec", "--", "sh", "-c", 'cd "$(jj root)" && jj edit "$@" && nix run .#unlock', "jj-edit-unlock"]
-```
-
-Use `jj edit-unlock REVISION` on revisions that use the `.age` layout.
+- nix flakes and jj compatible
+- secured files are pure nix files 
+- static/design time loading and eval
+- private files are not subject to general text editor editing - safer 

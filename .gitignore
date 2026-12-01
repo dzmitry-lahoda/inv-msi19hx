@@ -1,5 +1,4 @@
 *.env
-/.inv-self-age/
 /nix/home/ssh.nix
 /nix/home/syncthing.nix
 /nix/secrets/syncthing-api-key
