@@ -1,7 +1,7 @@
 umask 077
 state=.inv-self-age
 identity="${XDG_CONFIG_HOME:-$HOME/.config}/age/inv-self.key"
-files=(nix/home/ssh.nix nix/home/syncthing.nix nix/secrets/syncthing-api-key)
+files=(nix/home/ssh.private.nix nix/home/syncthing.private.nix nix/secrets/syncthing-api-key)
 
 mkdir -p -- "$state"
 exec 9<"$state"

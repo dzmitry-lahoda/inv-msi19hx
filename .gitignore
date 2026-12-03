@@ -1,4 +1,4 @@
 *.env
-/nix/home/ssh.nix
-/nix/home/syncthing.nix
+/nix/home/ssh.private.nix
+/nix/home/syncthing.private.nix
 /nix/secrets/syncthing-api-key

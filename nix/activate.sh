@@ -6,7 +6,7 @@ state=.inv-self-age
 exec 9<"$state"
 flock 9
 
-for module in nix/home/ssh.nix nix/home/syncthing.nix; do
+for module in nix/home/ssh.private.nix nix/home/syncthing.private.nix; do
   if ! IFS= read -r first_line < "$module" || [ "$first_line" = '-----BEGIN AGE ENCRYPTED FILE-----' ]; then
     printf 'Unlock this checkout with nix run .#unlock.\n' >&2
     exit 1

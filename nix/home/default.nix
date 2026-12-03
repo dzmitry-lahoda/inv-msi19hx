@@ -48,7 +48,11 @@ in
 #};
 {
 
-  imports = [ ./ai.nix ];
+  imports = [
+    ./ai.nix
+    ./ssh.nix
+    ./syncthing.nix
+  ];
 
   #xdg = {
   #  enable = true;
@@ -113,6 +117,12 @@ in
           commit.gpgsign = true;
           core.editor = "${pkgs.helix}/bin/hx";
           gpg.format = "ssh";
+        };
+      };
+      jujutsu = {
+        enable = true;
+        settings.user = {
+          inherit (config.programs.git.settings.user) name email;
         };
       };
       # vscode = {
@@ -431,7 +441,6 @@ in
         nurl
         hyperfine
         jq
-        jujutsu
         kubo
         languagetool
         lazygit

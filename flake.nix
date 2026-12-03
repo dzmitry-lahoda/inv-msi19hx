@@ -187,15 +187,15 @@
             inherit pkgs;
             extraSpecialArgs = {
               inherit (inputs) antigravity-nix agy-conductor agy-postgres;
+              privateSshSettings = import (privateHome + "/ssh.private.nix");
               publicIdentities = import ./nix/home/identity.nix;
             };
             modules =
-              if builtins.pathExists (privateHome + "/ssh.nix")
-                && builtins.pathExists (privateHome + "/syncthing.nix")
+              if builtins.pathExists (privateHome + "/ssh.private.nix")
+                && builtins.pathExists (privateHome + "/syncthing.private.nix")
               then [
                 ./nix/home
-                (privateHome + "/ssh.nix")
-                (privateHome + "/syncthing.nix")
+                (privateHome + "/syncthing.private.nix")
               ]
               else
                 throw "Run `nix run .#unlock` and then `nix run .#activate`.";
