@@ -1,14 +1,11 @@
 {
   description = "lahoda.xyz";
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-    codex-nix = {
-      url = "github:SecBear/codex-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    llm-agents.url = "github:numtide/llm-agents.nix";
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     private-home = {
@@ -25,7 +22,7 @@
     };
     nix-vscode-extensions.url = "github:nix-community/nix-vscode-extensions";
     antigravity-nix = {
-      url = "github:jacopone/antigravity-nix/8f5e191c875b324069944d302a3a3ed53d0da8df";
+      url = "github:jacopone/antigravity-nix/3632ba05a35b06d2e41f902cc0807592745639e3";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     agy-conductor = {
@@ -69,7 +66,6 @@
           unstable = inputs.nixpkgs-unstable.legacyPackages.${system};
           overlays = [
             (import rust-overlay)
-            inputs.codex-nix.overlays.default
             (final: prev: {
               nixgl = nixgl.packages.${system};
               rust-toolchain = pkgs.rust-bin.fromRustupToolchainFile ./rust-toolchain.toml;
@@ -141,7 +137,6 @@
           system = "x86_64-linux";
           overlays = [
             (import rust-overlay)
-            inputs.codex-nix.overlays.default
             (final: prev: {
               helix = helix.packages.${system}.default;
               nixgl = nixgl.packages.${system};
@@ -186,7 +181,7 @@
           homeConfigurations.dz = inputs.home-manager.lib.homeManagerConfiguration {
             inherit pkgs;
             extraSpecialArgs = {
-              inherit (inputs) antigravity-nix agy-conductor agy-postgres;
+              inherit (inputs) antigravity-nix agy-conductor agy-postgres llm-agents;
               privateSshSettings = import (privateHome + "/ssh.private.nix");
               publicIdentities = import ./nix/home/identity.nix;
             };

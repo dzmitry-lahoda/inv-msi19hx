@@ -4,25 +4,36 @@
   antigravity-nix,
   agy-conductor,
   agy-postgres,
+  llm-agents,
   ...
 }:
 let
   antigravity = antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system};
+  agy = antigravity.google-antigravity-cli;
+  inherit (llm-agents.packages.${pkgs.stdenv.hostPlatform.system}) codex chatgpt;
 in
 {
   targets.genericLinux.nixGL.packages = pkgs.nixgl;
 
   home.packages = [
     (config.lib.nixGL.wrap antigravity.google-antigravity)
-    antigravity.google-antigravity-cli
-    pkgs.codex
+    agy
+    (pkgs.writeShellApplication {
+      name = "antigravity-acp";
+      text = ''
+        exec "${pkgs.lib.getExe agy}" acp "$@"
+      '';
+    })
+    codex
+    (config.lib.nixGL.wrap chatgpt)
+    (pkgs.callPackage ../packages/openai-cli/package.nix { })
   ];
 
   systemd.user.services.codex-app-server = {
     Unit.Description = "Codex app server";
     Service = {
       Type = "simple";
-      ExecStart = "${pkgs.codex}/bin/codex app-server --listen unix://";
+      ExecStart = "${pkgs.lib.getExe codex} app-server --listen unix://";
       WorkingDirectory = "%h";
       UMask = "0077";
       Restart = "on-failure";
