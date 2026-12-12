@@ -24,10 +24,15 @@ in
         exec "${pkgs.lib.getExe agy}" acp "$@"
       '';
     })
-    codex
     (config.lib.nixGL.wrap chatgpt)
     (pkgs.callPackage ../packages/openai-cli/package.nix { })
   ];
+
+  programs.codex = {
+    enable = true;
+    package = codex;
+    settings.features.tui_workspace = false;
+  };
 
   systemd.user.services.codex-app-server = {
     Unit.Description = "Codex app server";
