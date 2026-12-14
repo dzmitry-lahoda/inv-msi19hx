@@ -31,7 +31,6 @@ in
   programs.codex = {
     enable = true;
     package = codex;
-    settings.features.tui_workspace = false;
   };
 
   systemd.user.services.codex-app-server = {
@@ -48,6 +47,10 @@ in
   };
 
   home.file = {
+    ".codex/nix.config.toml".source = (pkgs.formats.toml { }).generate "codex-nix-profile.toml" {
+      model = "gpt-6.3-astra";
+      features.tui_workspace = false;
+    };
     ".gemini/config/plugins/conductor".source = agy-conductor;
     ".gemini/config/plugins/postgres".source = agy-postgres;
   };

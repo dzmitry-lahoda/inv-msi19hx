@@ -78,6 +78,19 @@ in
         shellAliases = {
           pten = "trans pt:en";
           ll = "ls -la";
+          nidex = toString (
+            pkgs.writeShellScript "nidex" ''
+              # Finish the TPM check before starting Codex so it never inherits this agent.
+              ${config.lib.tpm.verifyKey} || {
+                echo "nidex: TPM signature verification failed. Codex was not started." >&2
+                exit 1
+              }
+              # Trust only the launch directory for this session.
+              directory=$(${pkgs.jq}/bin/jq -n '$ENV.PWD') || exit 1
+              exec ${pkgs.lib.getExe config.programs.codex.package} --yolo --profile nix \
+                -c "projects={ $directory = { trust_level = 'trusted' } }" "$@"
+            ''
+          );
         };
         bashrcExtra = ''
           . "${config.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh"

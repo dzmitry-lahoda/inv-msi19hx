@@ -7,59 +7,83 @@
 }:
 
 let
-  tpmProvider = "${pkgs.tpm2-pkcs11}/lib/libtpm2_pkcs11.so";
+  tpmPackage = pkgs.tpm2-pkcs11.override { fapiSupport = false; };
+  tpmProvider = "${tpmPackage}/lib/libtpm2_pkcs11.so";
   tpmPublicKey = "${config.home.homeDirectory}/.ssh/tpm-ecdsa.pub";
+  tpmKeySource = config.home.file.".ssh/tpm-ecdsa.pub".source;
   sshPackage = pkgs.opensshWithKerberos;
+  sshKeygen = lib.getExe' sshPackage "ssh-keygen";
   sshAdd = lib.getExe' sshPackage "ssh-add";
-  addTpmKey = "${sshAdd} -s ${lib.escapeShellArg tpmProvider}";
+  withTpmAgent =
+    name: command:
+    let
+      run = pkgs.writeShellScript name ''
+        if (: </dev/tty) 2>/dev/null; then
+          export SSH_ASKPASS_REQUIRE=never
+        fi
+        ${sshAdd} -s ${lib.escapeShellArg tpmProvider} || exit
+        exec ${command} "$@"
+      '';
+    in
+    "${lib.getExe' sshPackage "ssh-agent"} -P ${lib.escapeShellArg "${tpmProvider}*"} ${run}";
+  signWithTpm = withTpmAgent "sign-with-tpm" sshKeygen;
+  gitSshProgram = pkgs.writeShellScript "git-ssh-signing" ''
+    if [[ "$1" == -Y && "$2" == sign ]]; then
+      exec ${signWithTpm} "$@"
+    fi
+    exec ${sshKeygen} "$@"
+  '';
 in
 {
+  # ssh-add -T signs and verifies a challenge against the pinned public key.
+  lib.tpm.verifyKey = withTpmAgent "verify-tpm-key" "${sshAdd} -T ${tpmKeySource}";
+
   home.packages = with pkgs; [
     autossh
     mosh
     openssh-askpass
     rsync
     sshfs
-    tpm2-pkcs11
+    tpmPackage
     tpm2-tools
   ];
 
   services.ssh-agent = {
     enable = true;
     package = sshPackage;
-    pkcs11Whitelist = [ "${tpmProvider}*" ];
   };
-
-  home.shellAliases.ssh-add-tpm = ''SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/${config.services.ssh-agent.socket}" SSH_ASKPASS_REQUIRE=never ${addTpmKey}'';
 
   programs.bash.initExtra = ''
     if [[ -z "''${SSH_CONNECTION:-}" || -z "''${SSH_AUTH_SOCK:-}" ]]; then
       export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/${config.services.ssh-agent.socket}"
     fi
-
-    if [[ -z "''${SSH_CONNECTION:-}" && -n "''${XDG_RUNTIME_DIR:-}" && -t 0 && -t 2 ]]; then
-      (
-        # Another terminal may already be prompting for the token PIN.
-        ${lib.getExe' pkgs.util-linux "flock"} -n 9 || exit 0
-        if [[ ! -S "$SSH_AUTH_SOCK" ]]; then
-          ${lib.getExe' pkgs.systemd "systemctl"} --user start ssh-agent.service || exit 1
-        fi
-        if ! ${sshAdd} -T ${lib.escapeShellArg tpmPublicKey} 2>/dev/null; then
-          SSH_ASKPASS_REQUIRE=never ${addTpmKey} && ${sshAdd} -T ${lib.escapeShellArg tpmPublicKey}
-        fi
-      ) 9>"$XDG_RUNTIME_DIR/ssh-agent-tpm.lock" || true
-    fi
   '';
 
   programs.git.settings = {
     user.signingkey = tpmPublicKey;
-    gpg.ssh.program = lib.getExe' sshPackage "ssh-keygen";
+    gpg.ssh.program = "${gitSshProgram}";
   };
 
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
     package = sshPackage;
-    settings = privateSshSettings { inherit tpmPublicKey tpmProvider; };
+    settings =
+      lib.mapAttrs
+        (
+          _: options:
+          if options ? PKCS11Provider then
+            options
+            // {
+              IdentityAgent = "none";
+              AddKeysToAgent = "no";
+              ControlPath = "none";
+            }
+          else
+            options
+        )
+        (privateSshSettings {
+          inherit tpmPublicKey tpmProvider;
+        });
   };
 }
